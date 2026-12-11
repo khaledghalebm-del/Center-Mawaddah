@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مركز المودة الطبي">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>مركز المودة الطبي الحديث - نظام إدارة الصيدلية</title>
+
+<!-- SheetJS لقراءة وتصدير ملفات Excel الحقيقية -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<!-- Html5-QRCode لمسح الباركود بالكاميرا -->
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<style>
+  :root {
+    --primary: #0f766e;
+    --primary-dark: #115e59;
+    --primary-light: #ccfbf1;
+    --secondary: #0284c7;
+    --accent: #d97706;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; direction: rtl; }
+  
+  /* Header */
+  header {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+    color: white;
+    padding: 14px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: bold; border: 1px solid rgba(255,255,255,0.3);
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.2; }
+  .brand p { margin: 2px 0 0; font-size: 11px; opacity: 0.88; }
+  .header-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    background: rgba(255,255,255,0.18); border: none; color: white;
+    padding: 8px 11px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 5px;
+  }
+  .icon-btn:active { transform: scale(0.96); }
+
+  /* Container */
+  .container { max-width: 960px; margin: 0 auto; padding: 14px; }
+  .tab-section { display: none; animation: fadeIn 0.2s ease; }
+  .tab-section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Cards & Grids */
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 14px;
+    box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 14px;
+  }
+  .card-title {
+    margin: 0 0 12px; font-size: 15px; font-weight: 700; color: var(--primary-dark);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px;
+  }
+  @media(min-width: 640px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+  .stat-box {
+    background: var(--card); border-radius: var(--radius); padding: 12px;
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .stat-val { font-size: 18px; font-weight: 800; color: var(--text); }
+  .stat-sub { font-size: 10px; color: var(--primary); margin-top: 3px; }
+
+  /* Inputs & Buttons */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-group { margin-bottom: 10px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; border: 1.5px solid var(--border);
+    border-radius: 10px; font-size: 14px; background: #fff; color: var(--text);
+    outline: none; transition: border-color 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+  .search-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+  .btn {
+    padding: 10px 14px; border: none; border-radius: 10px; font-size: 13px;
+    font-weight: 700; cursor: pointer; display: inline-flex; align-items: center;
+    justify-content: center; gap: 6px; transition: 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-secondary { background: var(--secondary); color: white; }
+  .btn-accent { background: var(--accent); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn-block { width: 100%; }
+
+  /* POS Drug List */
+  .drug-grid {
+    display: grid; grid-template-columns: 1fr; gap: 8px; max-height: 310px; overflow-y: auto;
+  }
+  @media(min-width: 640px) { .drug-grid { grid-template-columns: repeat(2, 1fr); } }
+  .drug-item {
+    border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: #fafafa; transition: 0.15s;
+  }
+  .drug-item:hover { border-color: var(--primary); background: #f0fdfa; }
+  .drug-name { font-weight: 700; font-size: 13.5px; color: var(--text); }
+  .drug-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+  }
+  .badge-ok { background: #dcfce7; color: #166534; }
+  .badge-low { background: #fef3c7; color: #92400e; }
+  .badge-out { background: #fee2e2; color: #991b1b; }
+
+  /* Cart Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; text-align: right; padding: 9px 8px; border-bottom: 1.5px solid var(--border); }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .qty-ctrl { display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; padding: 3px 6px; border-radius: 8px; }
+  .qty-btn {
+    width: 24px; height: 24px; border: none; border-radius: 6px; background: white;
+    font-weight: bold; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  }
+
+  /* Bottom Navigation */
+  nav.bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; background: white;
+    border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+    padding: 6px 4px 10px; z-index: 150; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+  }
+  .nav-item {
+    flex: 1; border: none; background: none; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px;
+  }
+  .nav-item.active { color: var(--primary); }
+  .nav-icon { font-size: 19px; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 300;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: white; border-radius: 16px; width: 100%; max-width: 520px;
+    max-height: 90vh; overflow-y: auto; padding: 16px; box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+  }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px;
+  }
+  .close-btn { background: #f1f5f9; border: none; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+
+  /* Toast */
+  #toast {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+    background: #0f172a; color: white; padding: 10px 18px; border-radius: 99px;
+    font-size: 13px; font-weight: 600; z-index: 500; display: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+  }
+
+  /* Scanner container */
+  #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; }
+
+  /* Print Invoice Area */
+  #printArea { display: none; }
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea {
+      display: block !important;
+      position: absolute; left: 0; top: 0; width: 100%;
+      background: white; color: black; padding: 15px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-logo">⚕️</div>
+    <div>
+      <h1>مركز المودة الطبي الحديث</h1>
+      <p>نظام إدارة الصيدلية والمخازن والمبيعات</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button id="installBtn" class="icon-btn" style="display:none; background:#d97706;">📲 تثبيت التطبيق</button>
+    <button class="icon-btn" onclick="openScanner('pos')">📷 باركود</button>
+  </div>
+</header>
+
+<div id="toast"></div>
+
+<div class="container">
+
+  <!-- 1. شاشة المبيعات (نقطة البيع POS) -->
+  <section id="tab-pos" class="tab-section active">
+    <div class="card">
+      <div class="card-title">
+        <span>🛒 نقطة البيع السريعة</span>
+        <span style="font-size:12px; color:var(--muted);" id="pos-drug-count">71 صنف متاح</span>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="posSearch" placeholder="ابحث باسم الدواء أو امسح الباركود..." oninput="renderPosDrugs()">
+        <button class="btn btn-primary" onclick="openScanner('pos')">📷 مسح</button>
+      </div>
+      <div class="drug-grid" id="posDrugList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🧾 سلة المبيعات الحالية</span>
+        <button class="btn btn-sm btn-outline" onclick="clearCart()">إفراغ السلة</button>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>اسم المريض / العميل (اختياري)</label>
+          <input type="text" id="customerName" placeholder="عميل نقدي">
+        </div>
+        <div>
+          <label>طريقة الدفع</label>
+          <select id="paymentMethod">
+            <option value="نقدي">نقدي (كاش)</option>
+            <option value="آجل">آجل (ذمم)</option>
+            <option value="حوالة / محفظة">حوالة / محفظة إلكترونية</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الصنف</th>
+              <th>الوحدة</th>
+              <th>السعر</th>
+              <th>الكمية</th>
+              <th>الإجمالي</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="cartBody"></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:12px; padding-top:12px; border-top:1.5px dashed var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <div style="font-size:12px; color:var(--muted);">الخصم (ريال)</div>
+          <input type="number" id="cartDiscount" value="0" min="0" style="width:110px; padding:6px 8px;" oninput="renderCart()">
+        </div>
+        <div style="text-align:left;">
+          <div style="font-size:12px; color:var(--muted);">الصافي المطلوب دفعه</div>
+          <div style="font-size:22px; font-weight:800; color:var(--primary);" id="cartTotal">0 ريال</div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:14px;">
+        <button class="btn btn-primary" onclick="completeSale(true)">✅ حفظ وطباعة PDF</button>
+        <button class="btn btn-secondary" onclick="completeSale(false)">💾 حفظ الفاتورة فقط</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. شاشة المخازن والأدوية -->
+  <section id="tab-inventory" class="tab-section">
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">إجمالي الأصناف</div>
+        <div class="stat-val" id="statTotalItems">0</div>
+        <div class="stat-sub">صنف دوائي مسجل</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">قيمة المخزون (تكلفة)</div>
+        <div class="stat-val" id="statCostVal">0</div>
+        <div class="stat-sub">ريال يمني</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">قيمة المخزون (بيع)</div>
+        <div class="stat-val" id="statSellVal">0</div>
+        <div class="stat-sub">ريال يمني</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">النواقص والمنتهي</div>
+        <div class="stat-val" id="statLowCount" style="color:var(--danger);">0</div>
+        <div class="stat-sub">يحتاج طلب شراء</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📦 إدارة المخزون والأدوية</span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm btn-primary" onclick="openDrugModal()">➕ إضافة دواء</button>
+          <button class="btn btn-sm btn-accent" onclick="exportInventoryExcel()">📥 تصدير Excel</button>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <input type="text" id="invSearch" placeholder="بحث في المخزن بالاسم أو الباركود..." oninput="renderInventory()">
+        <select id="invFilter" style="width:135px;" onchange="renderInventory()">
+          <option value="all">الكل</option>
+          <option value="available">متوفر</option>
+          <option value="low">نواقص / منخفض</option>
+          <option value="out">منتهي (0)</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الصنف والباركود</th>
+              <th>الوحدة / التقسيم</th>
+              <th>الرصيد (شريط/وحدة)</th>
+              <th>شراء / بيع (وحدة)</th>
+              <th>الحالة</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. شاشة المشتريات والاستيراد -->
+  <section id="tab-purchases" class="tab-section">
+    <div class="card">
+      <div class="card-title">
+        <span>📥 استيراد الأدوية والأسعار من ملف Excel</span>
+      </div>
+      <p style="font-size:12.5px; color:var(--muted); margin-top:0;">
+        يمكنك استيراد فاتورة شراء أو قائمة أدوية من أي ملف Excel (.xlsx / .xls / .csv) مثل ملفك المرفق، وسيتم تحديث الكميات وأسعار الشراء والبيع تلقائياً.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="flex:1; min-width:200px;">
+        <button class="btn btn-primary" onclick="importExcelFile()">📤 قراءة واستيراد الملف</button>
+        <button class="btn btn-outline" onclick="downloadTemplateExcel()">📄 تحميل نموذج Excel</button>
+      </div>
+      <div id="importPreview" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🚚 تسجيل فاتورة شراء جديدة (توريد للمخزن)</span>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>اسم المورد / شركة الأدوية</label>
+          <input type="text" id="supplierName" placeholder="مثال: مخزن الشفاء للأدوية">
+        </div>
+        <div>
+          <label>رقم فاتورة المورد</label>
+          <input type="text" id="supplierInvNo" placeholder="INV-001">
+        </div>
+      </div>
+
+      <div style="background:#f8fafc; padding:10px; border-radius:10px; border:1px solid var(--border); margin-bottom:10px;">
+        <div class="form-row">
+          <div>
+            <label>اختر الدواء أو امسح الباركود</label>
+            <div style="display:flex; gap:5px;">
+              <select id="purDrugSelect" onchange="onPurDrugChange()"></select>
+              <button class="btn btn-sm btn-secondary" onclick="openScanner('purchase')">📷</button>
+            </div>
+          </div>
+          <div>
+            <label>الكمية المشتراة (بالباكت/العلبة)</label>
+            <input type="number" id="purQtyPacks" value="1" min="0.1" step="0.1">
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>سعر شراء الباكت الجديد</label>
+            <input type="number" id="purCostPack" placeholder="0">
+          </div>
+          <div>
+            <label>سعر بيع الشريط/الوحدة الجديد</label>
+            <input type="number" id="purSellStrip" placeholder="0">
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-block" onclick="addPurchaseItem()">➕ إضافة الصنف لفاتورة الشراء</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الصنف</th>
+              <th>الكمية (باكت)</th>
+              <th>سعر الباكت</th>
+              <th>سعر البيع</th>
+              <th>الإجمالي</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="purCartBody"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+        <div style="font-weight:800; font-size:16px;">إجمالي فاتورة الشراء: <span id="purTotal" style="color:var(--primary);">0</span> ريال</div>
+        <button class="btn btn-primary" onclick="savePurchaseInvoice()">✅ اعتماد وترحيل للمخزن</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. شاشة الفواتير والتقارير -->
+  <section id="tab-invoices" class="tab-section">
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">مبيعات اليوم</div>
+        <div class="stat-val" id="repTodaySales" style="color:var(--success);">0</div>
+        <div class="stat-sub">ريال يمني</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">أرباح اليوم التقديرية</div>
+        <div class="stat-val" id="repTodayProfit" style="color:var(--primary);">0</div>
+        <div class="stat-sub">صافي الربح</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">إجمالي الفواتير</div>
+        <div class="stat-val" id="repInvCount">0</div>
+        <div class="stat-sub">فاتورة مبيعات</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">إجمالي المشتريات</div>
+        <div class="stat-val" id="repPurTotal" style="color:var(--secondary);">0</div>
+        <div class="stat-sub">ريال يمني</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📑 سجل فواتير المبيعات (تصدير وطباعة PDF)</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>رقم الفاتورة</th>
+              <th>التاريخ والوقت</th>
+              <th>العميل</th>
+              <th>الأصناف</th>
+              <th>الإجمالي</th>
+              <th>PDF / عرض</th>
+            </tr>
+          </thead>
+          <tbody id="salesHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🧾 سجل فواتير المشتريات</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>رقم الفاتورة</th>
+              <th>التاريخ</th>
+              <th>المورد</th>
+              <th>الإجمالي</th>
+            </tr>
+          </thead>
+          <tbody id="purHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. شاشة النسخ الاحتياطي والإعدادات -->
+  <section id="tab-settings" class="tab-section">
+    <div class="card">
+      <div class="card-title"><span>💾 النسخ الاحتياطي واستعادة البيانات</span></div>
+      <p style="font-size:12.5px; color:var(--muted); margin-top:0;">
+        يتم حفظ جميع بياناتك محلياً على ذاكرة الهاتف ويعمل التطبيق بدون إنترنت. يُنصح بتصدير نسخة احتياطية دورياً.
+      </p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <button class="btn btn-primary" onclick="downloadBackup()">⬇️ تصدير نسخة احتياطية (JSON)</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('restoreInput').click()">⬆️ استعادة نسخة احتياطية</button>
+        <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="restoreBackup(event)">
+      </div>
+      <button class="btn btn-outline btn-block" onclick="exportFullReportPDF()">📄 تصدير تقرير الجرد والمبيعات الشامل (PDF)</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🏥 بيانات المركز الطبي (تظهر في الفواتير)</span></div>
+      <div class="form-group">
+        <label>اسم المركز / الصيدلية</label>
+        <input type="text" id="setCenterName" value="مركز المودة الطبي الحديث">
+      </div>
+      <div class="form-row">
+        <div>
+          <label>رقم الهاتف</label>
+          <input type="text" id="setPhone" placeholder="77xxxxxxx">
+        </div>
+        <div>
+          <label>العنوان</label>
+          <input type="text" id="setAddress" placeholder="الجمهورية اليمنية">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>تذييل الفاتورة</label>
+        <input type="text" id="setFooter" value="نتمنى لكم الشفاء العاجل - الأدوية المباعة لا تُرد بعد خروجها من الصيدلية">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>📲 طريقة تثبيت التطبيق على الأندرويد (PWA)</span></div>
+      <ol style="font-size:12.5px; color:var(--text); padding-right:18px; line-height:1.7; margin:0;">
+        <li>افتح هذا الملف عبر متصفح <strong>Google Chrome</strong> على هاتفك الأندرويد (أو ارفعه مجاناً على GitHub Pages).</li>
+        <li>اضغط على زر <strong>"تثبيت التطبيق"</strong> أعلى الشاشة أو من قائمة المتصفح (⋮) اختر <strong>"الإضافة إلى الشاشة الرئيسية / Install App"</strong>.</li>
+        <li>سيظهر التطبيق كأيقونة مستقلة باسم <strong>"مركز المودة الطبي الحديث"</strong> ويعمل بكامل ميزاته بدون إنترنت.</li>
+      </ol>
+      <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+      <button class="btn btn-danger btn-sm" onclick="resetToInitialExcel()">🔄 إعادة ضبط البيانات إلى ملف Excel الأصلي (71 صنف)</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="switchTab('pos', this)">
+    <span class="nav-icon">🛒</span><span>المبيعات</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('inventory', this)">
+    <span class="nav-icon">📦</span><span>المخازن</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('purchases', this)">
+    <span class="nav-icon">🚚</span><span>المشتريات</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('invoices', this)">
+    <span class="nav-icon">🧾</span><span>الفواتير</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('settings', this)">
+    <span class="nav-icon">⚙️</span><span>النسخ والإعداد</span>
+  </button>
+</nav>
+
+<!-- Modal إضافة / تعديل دواء -->
+<div class="modal-backdrop" id="drugModal">
+  <div class="modal">
+    <div class="modal-header">
+      <strong id="drugModalTitle">➕ إضافة / تعديل صنف دوائي</strong>
+      <button class="close-btn" onclick="closeModal('drugModal')">✕</button>
+    </div>
+    <input type="hidden" id="editDrugId">
+    <div class="form-group">
+      <label>اسم الدواء والتركيز</label>
+      <input type="text" id="mDrugName" placeholder="مثال: أموكسيل 500 مجم كبسول">
+    </div>
+    <div class="form-row">
+      <div>
+        <label>الباركود (امسح بالكاميرا أو اكتب)</label>
+        <div style="display:flex; gap:5px;">
+          <input type="text" id="mDrugBarcode" placeholder="629xxxx">
+          <button class="btn btn-sm btn-secondary" onclick="openScanner('modal')">📷</button>
+        </div>
+      </div>
+      <div>
+        <label>الوحدة الكبرى</label>
+        <select id="mDrugUnit">
+          <option value="باكت">باكت</option>
+          <option value="علبة">علبة</option>
+          <option value="فيالة">فيالة</option>
+          <option value="أنبوب">أنبوب</option>
+          <option value="أمبولة">أمبولة</option>
+          <option value="مغذية">مغذية</option>
+          <option value="كيس">كيس</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>عدد الأشرطة / الوحدات في الباكت</label>
+        <input type="number" id="mDrugStrips" value="1" min="1">
+      </div>
+      <div>
+        <label>الرصيد الحالي (بالشريط/الوحدة الصغرى)</label>
+        <input type="number" id="mDrugStock" value="0" min="0">
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>سعر شراء الباكت</label>
+        <input type="number" id="mDrugCostPack" value="0" min="0">
+      </div>
+      <div>
+        <label>سعر بيع الشريط / الوحدة الصغرى</label>
+        <input type="number" id="mDrugSellStrip" value="0" min="0">
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>حد التنبيه للنواقص (بالشريط)</label>
+        <input type="number" id="mDrugMinStock" value="3" min="0">
+      </div>
+      <div>
+        <label>تاريخ الانتهاء</label>
+        <input type="date" id="mDrugExpiry" value="2027-12-31">
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveDrugForm()">💾 حفظ بيانات الدواء</button>
+  </div>
+</div>
+
+<!-- Modal قارئ الباركود بالكاميرا -->
+<div class="modal-backdrop" id="scannerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <strong>📷 مسح الباركود بالكاميرا</strong>
+      <button class="close-btn" onclick="closeScanner()">✕</button>
+    </div>
+    <div id="reader"></div>
+    <p style="font-size:12px; color:var(--muted); text-align:center; margin:10px 0;">
+      وجّه كاميرا الهاتف نحو باركود علبة الدواء، أو أدخل الرقم يدوياً بالأسفل:
+    </p>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="manualBarcodeInput" placeholder="أدخل رقم الباركود...">
+      <button class="btn btn-primary" onclick="handleScannedCode(document.getElementById('manualBarcodeInput').value)">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<!-- منطقة الطباعة وتوليد PDF -->
+<div id="printArea"></div>
+
+<script>
+// البيانات الأولية المستخرجة من ملف Excel المرفق (71 صنف)
+const INITIAL_DRUGS = [{"id": 1, "name": "أموكسيل 500 مجم كبسول", "unit": "باكت", "stripsPerPack": 10, "costPack": 1800.0, "costStrip": 180.0, "sellStrip": 500.0, "sellPack": 5000.0, "stockStrips": 10, "orderedPacks": 1.0, "receivedPacks": 1.0, "shortagePacks": 0.0, "barcode": "6291001", "expiry": "2027-12-31", "minStock": 10}, {"id": 2, "name": "أوجمين 625 مجم حبوب", "unit": "باكت", "stripsPerPack": 3, "costPack": 2200.0, "costStrip": 733.33, "sellStrip": 1000.0, "sellPack": 3000.0, "stockStrips": 3, "orderedPacks": 1.0, "receivedPacks": 1.0, "shortagePacks": 0.0, "barcode": "6291002", "expiry": "2027-12-31", "minStock": 3}, {"id": 3, "name": "أوجمين 1 جم حبوب", "unit": "باكت", "stripsPerPack": 3, "costPack": 2200.0, "costStrip": 733.33, "sellStrip": 1000.0, "sellPack": 3000.0, "stockStrips": 6, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291003", "expiry": "2027-12-31", "minStock": 3}, {"id": 4, "name": "أوجمين 312 مجم شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 1500.0, "costStrip": 1500.0, "sellStrip": 2200.0, "sellPack": 2200.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291004", "expiry": "2027-12-31", "minStock": 2}, {"id": 5, "name": "سبترين شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 500.0, "costStrip": 500.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291005", "expiry": "2027-12-31", "minStock": 2}, {"id": 6, "name": "بارامول شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 450.0, "costStrip": 450.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 10, "orderedPacks": 10.0, "receivedPacks": 10.0, "shortagePacks": 0.0, "barcode": "6291006", "expiry": "2027-12-31", "minStock": 2}, {"id": 7, "name": "أولفنت شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 1000.0, "costStrip": 1000.0, "sellStrip": 1500.0, "sellPack": 1500.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291007", "expiry": "2027-12-31", "minStock": 2}, {"id": 8, "name": "أفيل شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 500.0, "costStrip": 500.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 4, "orderedPacks": 4.0, "receivedPacks": 4.0, "shortagePacks": 0.0, "barcode": "6291008", "expiry": "2027-12-31", "minStock": 2}, {"id": 9, "name": "أفيل 4 مجم حبوب", "unit": "باكت", "stripsPerPack": 2, "costPack": 250.0, "costStrip": 125.0, "sellStrip": 500.0, "sellPack": 1000.0, "stockStrips": 8, "orderedPacks": 4.0, "receivedPacks": 4.0, "shortagePacks": 0.0, "barcode": "6291009", "expiry": "2027-12-31", "minStock": 2}, {"id": 10, "name": "لينكوسين 600 مجم فيال", "unit": "فيالة", "stripsPerPack": 1, "costPack": 150.0, "costStrip": 150.0, "sellStrip": 500.0, "sellPack": 500.0, "stockStrips": 20, "orderedPacks": 20.0, "receivedPacks": 20.0, "shortagePacks": 0.0, "barcode": "6291010", "expiry": "2027-12-31", "minStock": 2}, {"id": 11, "name": "جنتامايسين 80 مجم فيال", "unit": "فيالة", "stripsPerPack": 1, "costPack": 200.0, "costStrip": 200.0, "sellStrip": 500.0, "sellPack": 500.0, "stockStrips": 20, "orderedPacks": 20.0, "receivedPacks": 20.0, "shortagePacks": 0.0, "barcode": "6291011", "expiry": "2027-12-31", "minStock": 2}, {"id": 12, "name": "ديكلوجين 75 مجم امبول", "unit": "باكت", "stripsPerPack": 5, "costPack": 500.0, "costStrip": 100.0, "sellStrip": 500.0, "sellPack": 2500.0, "stockStrips": 100, "orderedPacks": 20.0, "receivedPacks": 20.0, "shortagePacks": 0.0, "barcode": "6291012", "expiry": "2027-12-31", "minStock": 5}, {"id": 13, "name": "باراسيتامول أمبول", "unit": "باكت", "stripsPerPack": 10, "costPack": 800.0, "costStrip": 80.0, "sellStrip": 500.0, "sellPack": 5000.0, "stockStrips": 100, "orderedPacks": 10.0, "receivedPacks": 10.0, "shortagePacks": 0.0, "barcode": "6291013", "expiry": "2027-12-31", "minStock": 10}, {"id": 14, "name": "ميتاكلوبرميد (بلازيل) أمبول", "unit": "باكت", "stripsPerPack": 5, "costPack": 600.0, "costStrip": 120.0, "sellStrip": 500.0, "sellPack": 2500.0, "stockStrips": 15, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291014", "expiry": "2027-12-31", "minStock": 5}, {"id": 15, "name": "فيتامين سي أمبول", "unit": "باكت", "stripsPerPack": 10, "costPack": 500.0, "costStrip": 50.0, "sellStrip": 500.0, "sellPack": 5000.0, "stockStrips": 30, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291015", "expiry": "2027-12-31", "minStock": 10}, {"id": 16, "name": "بي كومبلكس أمبول", "unit": "باكت", "stripsPerPack": 10, "costPack": 600.0, "costStrip": 60.0, "sellStrip": 500.0, "sellPack": 5000.0, "stockStrips": 30, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291016", "expiry": "2027-12-31", "minStock": 10}, {"id": 17, "name": "ديكساميثازون فيال", "unit": "فيالة", "stripsPerPack": 1, "costPack": 130.0, "costStrip": 130.0, "sellStrip": 500.0, "sellPack": 500.0, "stockStrips": 20, "orderedPacks": 20.0, "receivedPacks": 20.0, "shortagePacks": 0.0, "barcode": "6291017", "expiry": "2027-12-31", "minStock": 2}, {"id": 18, "name": "يوريكول فوار", "unit": "باكت", "stripsPerPack": 12, "costPack": 720.0, "costStrip": 60.0, "sellStrip": 100.0, "sellPack": 1200.0, "stockStrips": 36, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291018", "expiry": "2027-12-31", "minStock": 12}, {"id": 19, "name": "ديكلوسان 100 مجم كبسول", "unit": "باكت", "stripsPerPack": 1, "costPack": 500.0, "costStrip": 500.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 10, "orderedPacks": 10.0, "receivedPacks": 10.0, "shortagePacks": 0.0, "barcode": "6291019", "expiry": "2027-12-31", "minStock": 2}, {"id": 20, "name": "موبيتيل 15 مجم حبوب", "unit": "باكت", "stripsPerPack": 1, "costPack": 900.0, "costStrip": 900.0, "sellStrip": 1500.0, "sellPack": 1500.0, "stockStrips": 2, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291020", "expiry": "2027-12-31", "minStock": 2}, {"id": 21, "name": "ديسينون (العادي) حبوب", "unit": "باكت", "stripsPerPack": 2, "costPack": 1800.0, "costStrip": 900.0, "sellStrip": 1000.0, "sellPack": 2000.0, "stockStrips": 4, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291021", "expiry": "2027-12-31", "minStock": 2}, {"id": 22, "name": "ديسينون (العادي) أمبول", "unit": "باكت", "stripsPerPack": 3, "costPack": 1200.0, "costStrip": 400.0, "sellStrip": 800.0, "sellPack": 2400.0, "stockStrips": 9, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291022", "expiry": "2027-12-31", "minStock": 3}, {"id": 23, "name": "بليمازول حبوب", "unit": "باكت", "stripsPerPack": 2, "costPack": 650.0, "costStrip": 325.0, "sellStrip": 500.0, "sellPack": 1000.0, "stockStrips": 0, "orderedPacks": 4.0, "receivedPacks": 0.0, "shortagePacks": 4.0, "barcode": "6291023", "expiry": "2027-12-31", "minStock": 2}, {"id": 24, "name": "ميوفيت شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 750.0, "costStrip": 750.0, "sellStrip": 1200.0, "sellPack": 1200.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291024", "expiry": "2027-12-31", "minStock": 2}, {"id": 25, "name": "سيفترياكسون 1 جم فيال", "unit": "فيالة", "stripsPerPack": 1, "costPack": 350.0, "costStrip": 350.0, "sellStrip": 800.0, "sellPack": 800.0, "stockStrips": 18, "orderedPacks": 20.0, "receivedPacks": 18.0, "shortagePacks": 2.0, "barcode": "6291025", "expiry": "2027-12-31", "minStock": 2}, {"id": 26, "name": "ثري بي أمبول", "unit": "باكت", "stripsPerPack": 5, "costPack": 650.0, "costStrip": 130.0, "sellStrip": 500.0, "sellPack": 2500.0, "stockStrips": 25, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291026", "expiry": "2027-12-31", "minStock": 5}, {"id": 27, "name": "فوار فروت فوار", "unit": "باكت", "stripsPerPack": 6, "costPack": 350.0, "costStrip": 58.33, "sellStrip": 100.0, "sellPack": 600.0, "stockStrips": 30, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291027", "expiry": "2027-12-31", "minStock": 6}, {"id": 28, "name": "سبيراجيل فورت حبوب", "unit": "باكت", "stripsPerPack": 1, "costPack": 1150.0, "costStrip": 1150.0, "sellStrip": 2000.0, "sellPack": 2000.0, "stockStrips": 0, "orderedPacks": 3.0, "receivedPacks": 0.0, "shortagePacks": 3.0, "barcode": "6291028", "expiry": "2027-12-31", "minStock": 2}, {"id": 29, "name": "فيتامين سي فوار", "unit": "علبة", "stripsPerPack": 1, "costPack": 750.0, "costStrip": 750.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 4, "orderedPacks": 4.0, "receivedPacks": 4.0, "shortagePacks": 0.0, "barcode": "6291029", "expiry": "2027-12-31", "minStock": 2}, {"id": 30, "name": "لانبرول 30 مجم كبسول", "unit": "باكت", "stripsPerPack": 10, "costPack": 2600.0, "costStrip": 260.0, "sellStrip": 500.0, "sellPack": 5000.0, "stockStrips": 10, "orderedPacks": 1.0, "receivedPacks": 1.0, "shortagePacks": 0.0, "barcode": "6291030", "expiry": "2027-12-31", "minStock": 10}, {"id": 31, "name": "دكسونا قطرة عين", "unit": "علبة", "stripsPerPack": 1, "costPack": 400.0, "costStrip": 400.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291031", "expiry": "2027-12-31", "minStock": 2}, {"id": 32, "name": "أوتوكالم قطرة أذن", "unit": "علبة", "stripsPerPack": 1, "costPack": 300.0, "costStrip": 300.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 6, "orderedPacks": 6.0, "receivedPacks": 6.0, "shortagePacks": 0.0, "barcode": "6291032", "expiry": "2027-12-31", "minStock": 2}, {"id": 33, "name": "ديراد إم حبوب", "unit": "باكت", "stripsPerPack": 3, "costPack": 800.0, "costStrip": 266.67, "sellStrip": 500.0, "sellPack": 1500.0, "stockStrips": 9, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291033", "expiry": "2027-12-31", "minStock": 3}, {"id": 34, "name": "ديراد إم شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 750.0, "costStrip": 750.0, "sellStrip": 1200.0, "sellPack": 1200.0, "stockStrips": 4, "orderedPacks": 4.0, "receivedPacks": 4.0, "shortagePacks": 0.0, "barcode": "6291034", "expiry": "2027-12-31", "minStock": 2}, {"id": 35, "name": "ترامادول 50 مجم كبسول", "unit": "باكت", "stripsPerPack": 1, "costPack": 650.0, "costStrip": 650.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291035", "expiry": "2027-12-31", "minStock": 2}, {"id": 36, "name": "نايس بيبي مرهم", "unit": "أنبوب", "stripsPerPack": 1, "costPack": 450.0, "costStrip": 450.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 4, "orderedPacks": 5.0, "receivedPacks": 4.0, "shortagePacks": 1.0, "barcode": "6291036", "expiry": "2027-12-31", "minStock": 2}, {"id": 37, "name": "بيتونفيت كريم", "unit": "أنبوب", "stripsPerPack": 1, "costPack": 500.0, "costStrip": 500.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291037", "expiry": "2027-12-31", "minStock": 2}, {"id": 38, "name": "بيتونفيت مرهم", "unit": "أنبوب", "stripsPerPack": 1, "costPack": 500.0, "costStrip": 500.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291038", "expiry": "2027-12-31", "minStock": 2}, {"id": 39, "name": "فيتو بلس كبسول", "unit": "باكت", "stripsPerPack": 2, "costPack": 1000.0, "costStrip": 500.0, "sellStrip": 1000.0, "sellPack": 2000.0, "stockStrips": 6, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291039", "expiry": "2027-12-31", "minStock": 2}, {"id": 40, "name": "أمول إكسترا حبوب", "unit": "باكت كبير", "stripsPerPack": 10, "costPack": 3800.0, "costStrip": 380.0, "sellStrip": 500.0, "sellPack": 5000.0, "stockStrips": 10, "orderedPacks": 1.0, "receivedPacks": 1.0, "shortagePacks": 0.0, "barcode": "6291040", "expiry": "2027-12-31", "minStock": 10}, {"id": 41, "name": "سلبادين فوار", "unit": "باكت", "stripsPerPack": 6, "costPack": 1100.0, "costStrip": 183.33, "sellStrip": 300.0, "sellPack": 1800.0, "stockStrips": 12, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291041", "expiry": "2027-12-31", "minStock": 6}, {"id": 42, "name": "نو سبا 40 مجم (العادي) أمبول", "unit": "أمبولة", "stripsPerPack": 5, "costPack": 140.0, "costStrip": 28.0, "sellStrip": 800.0, "sellPack": 4000.0, "stockStrips": 10, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291042", "expiry": "2027-12-31", "minStock": 5}, {"id": 43, "name": "نو سبا 40 مجم (العادي) حبوب", "unit": "باكت", "stripsPerPack": 2, "costPack": 600.0, "costStrip": 300.0, "sellStrip": 1000.0, "sellPack": 2000.0, "stockStrips": 6, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291043", "expiry": "2027-12-31", "minStock": 2}, {"id": 44, "name": "سيترين حبوب", "unit": "باكت", "stripsPerPack": 2, "costPack": 550.0, "costStrip": 275.0, "sellStrip": 800.0, "sellPack": 1600.0, "stockStrips": 10, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291044", "expiry": "2027-12-31", "minStock": 2}, {"id": 45, "name": "سيبلوكس 500 مجم", "unit": "باكت", "stripsPerPack": 1, "costPack": 650.0, "costStrip": 650.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291045", "expiry": "2027-12-31", "minStock": 2}, {"id": 46, "name": "بروكسيمول حبوب", "unit": "باكت", "stripsPerPack": 2, "costPack": 900.0, "costStrip": 450.0, "sellStrip": 800.0, "sellPack": 1600.0, "stockStrips": 4, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291046", "expiry": "2027-12-31", "minStock": 2}, {"id": 47, "name": "ديكلوسان فاست 50 مجم فوار", "unit": "كيس", "stripsPerPack": 30, "costPack": 2250.0, "costStrip": 75.0, "sellStrip": 150.0, "sellPack": 4500.0, "stockStrips": 30, "orderedPacks": 1.0, "receivedPacks": 1.0, "shortagePacks": 2.0, "barcode": "6291047", "expiry": "2027-12-31", "minStock": 30}, {"id": 48, "name": "ديكال ب12 شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 800.0, "costStrip": 800.0, "sellStrip": 1200.0, "sellPack": 1200.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291048", "expiry": "2027-12-31", "minStock": 2}, {"id": 49, "name": "ديكلوسان فاست 50 مجم", "unit": "باكت", "stripsPerPack": 2, "costPack": 500.0, "costStrip": 250.0, "sellStrip": 500.0, "sellPack": 1000.0, "stockStrips": 6, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291049", "expiry": "2027-12-31", "minStock": 2}, {"id": 50, "name": "جافيكيور - شراب معلق", "unit": "علبة", "stripsPerPack": 1, "costPack": 850.0, "costStrip": 850.0, "sellStrip": 1800.0, "sellPack": 1800.0, "stockStrips": 2, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291050", "expiry": "2027-12-31", "minStock": 2}, {"id": 51, "name": "كيتو 100 مجم", "unit": "باكت", "stripsPerPack": 2, "costPack": 600.0, "costStrip": 300.0, "sellStrip": 500.0, "sellPack": 1000.0, "stockStrips": 6, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291051", "expiry": "2027-12-31", "minStock": 2}, {"id": 52, "name": "بونستان فورت 500 مجم", "unit": "باكت", "stripsPerPack": 2, "costPack": 450.0, "costStrip": 225.0, "sellStrip": 500.0, "sellPack": 1000.0, "stockStrips": 10, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291052", "expiry": "2027-12-31", "minStock": 2}, {"id": 53, "name": "ميكانازول جل فموي", "unit": "أنبوب", "stripsPerPack": 1, "costPack": 450.0, "costStrip": 450.0, "sellStrip": 800.0, "sellPack": 800.0, "stockStrips": 2, "orderedPacks": 3.0, "receivedPacks": 2.0, "shortagePacks": 1.0, "barcode": "6291053", "expiry": "2027-12-31", "minStock": 2}, {"id": 54, "name": "فاجيل بودر غسيل", "unit": "باكت", "stripsPerPack": 10, "costPack": 700.0, "costStrip": 70.0, "sellStrip": 150.0, "sellPack": 1500.0, "stockStrips": 20, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291054", "expiry": "2027-12-31", "minStock": 10}, {"id": 55, "name": "نستاكومب مرهم", "unit": "أنبوب", "stripsPerPack": 1, "costPack": 900.0, "costStrip": 900.0, "sellStrip": 1800.0, "sellPack": 1800.0, "stockStrips": 2, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291055", "expiry": "2027-12-31", "minStock": 2}, {"id": 56, "name": "تتراسيكلين مرهم جلد", "unit": "أنبوب", "stripsPerPack": 1, "costPack": 350.0, "costStrip": 350.0, "sellStrip": 500.0, "sellPack": 500.0, "stockStrips": 3, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291056", "expiry": "2027-12-31", "minStock": 2}, {"id": 57, "name": "مخلوط 500 مل", "unit": "مغذية", "stripsPerPack": 1, "costPack": 450.0, "costStrip": 450.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291057", "expiry": "2027-12-31", "minStock": 2}, {"id": 58, "name": "نورمال سلاين 500 مل", "unit": "مغذية", "stripsPerPack": 1, "costPack": 450.0, "costStrip": 450.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291058", "expiry": "2027-12-31", "minStock": 2}, {"id": 59, "name": "رينجر لاكتات 500 مل", "unit": "مغذية", "stripsPerPack": 1, "costPack": 450.0, "costStrip": 450.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 5, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291059", "expiry": "2027-12-31", "minStock": 2}, {"id": 60, "name": "سيرنج 5 سي سي", "unit": "باكت", "stripsPerPack": 100, "costPack": 2400.0, "costStrip": 24.0, "sellStrip": 30.0, "sellPack": 3000.0, "stockStrips": 200, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291060", "expiry": "2027-12-31", "minStock": 100}, {"id": 61, "name": "ديجستين حبوب", "unit": "باكت", "stripsPerPack": 2, "costPack": 750.0, "costStrip": 375.0, "sellStrip": 750.0, "sellPack": 1500.0, "stockStrips": 4, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291061", "expiry": "2027-12-31", "minStock": 2}, {"id": 62, "name": "بونيسان شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 900.0, "costStrip": 900.0, "sellStrip": 1800.0, "sellPack": 1800.0, "stockStrips": 2, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291062", "expiry": "2027-12-31", "minStock": 2}, {"id": 63, "name": "فومينور حبوب", "unit": "باكت", "stripsPerPack": 2, "costPack": 650.0, "costStrip": 325.0, "sellStrip": 500.0, "sellPack": 1000.0, "stockStrips": 6, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291063", "expiry": "2027-12-31", "minStock": 2}, {"id": 64, "name": "ليفوفلوكساسين 500 مجم حبوب", "unit": "باكت", "stripsPerPack": 1, "costPack": 750.0, "costStrip": 750.0, "sellStrip": 1200.0, "sellPack": 1200.0, "stockStrips": 2, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291064", "expiry": "2027-12-31", "minStock": 2}, {"id": 65, "name": "سبلوكس قطرة عين", "unit": "علبة", "stripsPerPack": 1, "costPack": 430.0, "costStrip": 430.0, "sellStrip": 1000.0, "sellPack": 1000.0, "stockStrips": 3, "orderedPacks": 3.0, "receivedPacks": 3.0, "shortagePacks": 0.0, "barcode": "6291065", "expiry": "2027-12-31", "minStock": 2}, {"id": 66, "name": "رياس مصوص أقراص", "unit": "باكت", "stripsPerPack": 2, "costPack": 350.0, "costStrip": 175.0, "sellStrip": 500.0, "sellPack": 1000.0, "stockStrips": 10, "orderedPacks": 5.0, "receivedPacks": 5.0, "shortagePacks": 0.0, "barcode": "6291066", "expiry": "2027-12-31", "minStock": 2}, {"id": 67, "name": "رويال-بلس كبسول", "unit": "باكت", "stripsPerPack": 10, "costPack": 2400.0, "costStrip": 240.0, "sellStrip": 800.0, "sellPack": 8000.0, "stockStrips": 10, "orderedPacks": 1.0, "receivedPacks": 1.0, "shortagePacks": 0.0, "barcode": "6291067", "expiry": "2027-12-31", "minStock": 10}, {"id": 68, "name": "كيد كير شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 750.0, "costStrip": 750.0, "sellStrip": 1200.0, "sellPack": 1200.0, "stockStrips": 4, "orderedPacks": 4.0, "receivedPacks": 4.0, "shortagePacks": 0.0, "barcode": "6291068", "expiry": "2027-12-31", "minStock": 2}, {"id": 69, "name": "فيتى فيكت شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 1300.0, "costStrip": 1300.0, "sellStrip": 1800.0, "sellPack": 1800.0, "stockStrips": 2, "orderedPacks": 2.0, "receivedPacks": 2.0, "shortagePacks": 0.0, "barcode": "6291069", "expiry": "2027-12-31", "minStock": 2}, {"id": 70, "name": "فاروفيت شراب", "unit": "علبة", "stripsPerPack": 1, "costPack": 1000.0, "costStrip": 1000.0, "sellStrip": 1200.0, "sellPack": 1200.0, "stockStrips": 4, "orderedPacks": 4.0, "receivedPacks": 4.0, "shortagePacks": 0.0, "barcode": "6291070", "expiry": "2027-12-31", "minStock": 2}, {"id": 71, "name": "لازكس أمبول", "unit": "باكت", "stripsPerPack": 10, "costPack": 700.0, "costStrip": 70.0, "sellStrip": 200.0, "sellPack": 2000.0, "stockStrips": 0, "orderedPacks": 1.0, "receivedPacks": 0.0, "shortagePacks": 1.0, "barcode": "6291071", "expiry": "2027-12-31", "minStock": 10}];
+
+// حالة التطبيق المخزنة محلياً
+let state = {
+  drugs: [],
+  sales: [],
+  purchases: [],
+  settings: {
+    centerName: "مركز المودة الطبي الحديث",
+    phone: "",
+    address: "الجمهورية اليمنية",
+    footer: "نتمنى لكم الشفاء العاجل - الأدوية المباعة لا تُرد بعد خروجها من الصيدلية"
+  }
+};
+
+let cart = [];
+let purCart = [];
+let scannerTarget = 'pos';
+let html5QrCode = null;
+let deferredPrompt = null;
+
+// تسجيل Service Worker المستقل (sw.js) للعمل دون إنترنت على GitHub Pages
+function initPWA() {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').style.display = 'flex';
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('installBtn').style.display = 'none';
+  }
+});
+
+// تحميل وحفظ البيانات
+function loadState() {
+  const saved = localStorage.getItem('almawadda_pharmacy_db_v1');
+  if (saved) {
+    try {
+      state = JSON.parse(saved);
+    } catch (e) {
+      state.drugs = JSON.parse(JSON.stringify(INITIAL_DRUGS));
+    }
+  } else {
+    state.drugs = JSON.parse(JSON.stringify(INITIAL_DRUGS));
+    saveState();
+  }
+  applySettingsToUI();
+}
+
+function saveState() {
+  localStorage.setItem('almawadda_pharmacy_db_v1', JSON.stringify(state));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.style.display = 'none', 2800);
+}
+
+// التنقل بين التبويبات
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  if (tabId === 'pos') renderPosDrugs();
+  if (tabId === 'inventory') renderInventory();
+  if (tabId === 'purchases') populatePurchaseSelect();
+  if (tabId === 'invoices') renderInvoices();
+}
+
+// ================== 1. نقطة البيع ==================
+function renderPosDrugs() {
+  const q = document.getElementById('posSearch').value.trim().toLowerCase();
+  const list = document.getElementById('posDrugList');
+  const filtered = state.drugs.filter(d =>
+    d.name.toLowerCase().includes(q) || (d.barcode && d.barcode.includes(q))
+  );
+  document.getElementById('pos-drug-count').textContent = `${filtered.length} صنف`;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div style="padding:16px; text-align:center; color:var(--muted);">لا توجد أدوية مطابقة</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(d => {
+    const badgeClass = d.stockStrips <= 0 ? 'badge-out' : (d.stockStrips <= d.minStock ? 'badge-low' : 'badge-ok');
+    const stockText = d.stockStrips <= 0 ? 'نفد (0)' : `متوفر: ${d.stockStrips}`;
+    return `
+      <div class="drug-item">
+        <div>
+          <div class="drug-name">${d.name}</div>
+          <div class="drug-meta">
+            <span class="badge ${badgeClass}">${stockText}</span>
+            • بيع الوحدة: <strong>${d.sellStrip}</strong> ريال
+            ${d.stripsPerPack > 1 ? ` • الباكت (${d.stripsPerPack}): ${d.sellPack}` : ''}
+          </div>
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button class="btn btn-sm btn-primary" onclick="addToCart(${d.id}, 'strip')" ${d.stockStrips <= 0 ? 'disabled style="opacity:0.4;"' : ''}>+ شريط/وحدة</button>
+          ${d.stripsPerPack > 1 ? `<button class="btn btn-sm btn-outline" onclick="addToCart(${d.id}, 'pack')" ${d.stockStrips < d.stripsPerPack ? 'disabled style="opacity:0.4;"' : ''}>+ باكت</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function addToCart(drugId, sellType = 'strip') {
+  const drug = state.drugs.find(d => d.id === drugId);
+  if (!drug) return;
+  const stripsNeeded = sellType === 'pack' ? drug.stripsPerPack : 1;
+  if (drug.stockStrips < stripsNeeded) {
+    showToast('⚠️ الكمية في المخزن غير كافية!');
+    return;
+  }
+  const unitPrice = sellType === 'pack' ? drug.sellPack : drug.sellStrip;
+  const unitCost = sellType === 'pack' ? drug.costPack : drug.costStrip;
+  const unitLabel = sellType === 'pack' ? drug.unit : (drug.stripsPerPack > 1 ? 'شريط' : drug.unit);
+
+  const existing = cart.find(c => c.drugId === drugId && c.sellType === sellType);
+  if (existing) {
+    if ((existing.qty + 1) * stripsNeeded > drug.stockStrips) {
+      showToast('⚠️ تجاوزت الرصيد المتاح في المخزن');
+      return;
+    }
+    existing.qty += 1;
+  } else {
+    cart.push({
+      drugId: drug.id,
+      name: drug.name,
+      sellType,
+      unitLabel,
+      stripsPerUnit: stripsNeeded,
+      price: unitPrice,
+      cost: unitCost,
+      qty: 1
+    });
+  }
+  renderCart();
+  showToast(`تمت إضافة ${drug.name}`);
+}
+
+function updateCartQty(idx, delta) {
+  const item = cart[idx];
+  const drug = state.drugs.find(d => d.id === item.drugId);
+  const newQty = item.qty + delta;
+  if (newQty <= 0) {
+    cart.splice(idx, 1);
+  } else if (drug && newQty * item.stripsPerUnit <= drug.stockStrips) {
+    item.qty = newQty;
+  } else {
+    showToast('⚠️ الكمية غير متوفرة');
+  }
+  renderCart();
+}
+
+function clearCart() {
+  cart = [];
+  document.getElementById('cartDiscount').value = 0;
+  renderCart();
+}
+
+function renderCart() {
+  const tbody = document.getElementById('cartBody');
+  if (cart.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:18px;">السلة فارغة — اختر دواءً من القائمة أعلاه أو امسح الباركود</td></tr>`;
+    document.getElementById('cartTotal').textContent = '0 ريال';
+    return;
+  }
+  let subtotal = 0;
+  tbody.innerHTML = cart.map((item, idx) => {
+    const lineTotal = item.price * item.qty;
+    subtotal += lineTotal;
+    return `
+      <tr>
+        <td><strong>${item.name}</strong></td>
+        <td>${item.unitLabel}</td>
+        <td>${item.price}</td>
+        <td>
+          <div class="qty-ctrl">
+            <button class="qty-btn" onclick="updateCartQty(${idx}, -1)">-</button>
+            <span>${item.qty}</span>
+            <button class="qty-btn" onclick="updateCartQty(${idx}, 1)">+</button>
+          </div>
+        </td>
+        <td><strong>${lineTotal}</strong></td>
+        <td><button class="btn btn-sm btn-danger" onclick="updateCartQty(${idx}, -999)">✕</button></td>
+      </tr>
+    `;
+  }).join('');
+
+  const discount = parseFloat(document.getElementById('cartDiscount').value) || 0;
+  const finalTotal = Math.max(0, subtotal - discount);
+  document.getElementById('cartTotal').textContent = `${finalTotal.toLocaleString()} ريال`;
+}
+
+function completeSale(printPDF) {
+  if (cart.length === 0) {
+    showToast('⚠️ السلة فارغة!');
+    return;
+  }
+  let subtotal = 0;
+  let totalCost = 0;
+  cart.forEach(item => {
+    subtotal += item.price * item.qty;
+    totalCost += item.cost * item.qty;
+    const drug = state.drugs.find(d => d.id === item.drugId);
+    if (drug) {
+      drug.stockStrips = Math.max(0, drug.stockStrips - (item.qty * item.stripsPerUnit));
+    }
+  });
+
+  const discount = parseFloat(document.getElementById('cartDiscount').value) || 0;
+  const netTotal = Math.max(0, subtotal - discount);
+  const profit = netTotal - totalCost;
+
+  const invoice = {
+    id: 'INV-' + Date.now().toString().slice(-6),
+    date: new Date().toLocaleString('ar-YE'),
+    timestamp: Date.now(),
+    customer: document.getElementById('customerName').value.trim() || 'عميل نقدي',
+    payment: document.getElementById('paymentMethod').value,
+    items: JSON.parse(JSON.stringify(cart)),
+    subtotal,
+    discount,
+    total: netTotal,
+    profit: Math.round(profit * 100) / 100
+  };
+
+  state.sales.unshift(invoice);
+  saveState();
+  clearCart();
+  document.getElementById('customerName').value = '';
+  renderPosDrugs();
+  showToast(`✅ تم حفظ الفاتورة ${invoice.id} بنجاح`);
+
+  if (printPDF) {
+    printInvoicePDF(invoice);
+  }
+}
+
+// ================== 2. المخازن والأدوية ==================
+function renderInventory() {
+  const q = document.getElementById('invSearch').value.trim().toLowerCase();
+  const filter = document.getElementById('invFilter').value;
+
+  let totalCost = 0, totalSell = 0, lowCount = 0;
+  state.drugs.forEach(d => {
+    totalCost += d.stockStrips * d.costStrip;
+    totalSell += d.stockStrips * d.sellStrip;
+    if (d.stockStrips <= d.minStock) lowCount++;
+  });
+
+  document.getElementById('statTotalItems').textContent = state.drugs.length;
+  document.getElementById('statCostVal').textContent = Math.round(totalCost).toLocaleString();
+  document.getElementById('statSellVal').textContent = Math.round(totalSell).toLocaleString();
+  document.getElementById('statLowCount').textContent = lowCount;
+
+  const filtered = state.drugs.filter(d => {
+    const matchText = d.name.toLowerCase().includes(q) || (d.barcode && d.barcode.includes(q));
+    if (!matchText) return false;
+    if (filter === 'available') return d.stockStrips > d.minStock;
+    if (filter === 'low') return d.stockStrips > 0 && d.stockStrips <= d.minStock;
+    if (filter === 'out') return d.stockStrips <= 0;
+    return true;
+  });
+
+  document.getElementById('invBody').innerHTML = filtered.map((d, idx) => {
+    const badge = d.stockStrips <= 0
+      ? `<span class="badge badge-out">منتهي</span>`
+      : (d.stockStrips <= d.minStock ? `<span class="badge badge-low">ناقص</span>` : `<span class="badge badge-ok">متوفر</span>`);
+    return `
+      <tr>
+        <td>${idx + 1}</td>
+        <td>
+          <strong>${d.name}</strong><br>
+          <span style="font-size:11px; color:var(--muted);">باركود: ${d.barcode || '-'}</span>
+        </td>
+        <td>${d.unit} (${d.stripsPerPack})</td>
+        <td><strong>${d.stockStrips}</strong></td>
+        <td>شراء: ${Math.round(d.costStrip)}<br>بيع: <strong style="color:var(--primary);">${d.sellStrip}</strong></td>
+        <td>${badge}</td>
+        <td>
+          <button class="btn btn-sm btn-outline" onclick="openDrugModal(${d.id})">✏️</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteDrug(${d.id})">🗑️</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openDrugModal(drugId = null) {
+  document.getElementById('drugModal').classList.add('open');
+  if (drugId) {
+    const d = state.drugs.find(x => x.id === drugId);
+    document.getElementById('drugModalTitle').textContent = '✏️ تعديل بيانات الدواء';
+    document.getElementById('editDrugId').value = d.id;
+    document.getElementById('mDrugName').value = d.name;
+    document.getElementById('mDrugBarcode').value = d.barcode || '';
+    document.getElementById('mDrugUnit').value = d.unit || 'باكت';
+    document.getElementById('mDrugStrips').value = d.stripsPerPack || 1;
+    document.getElementById('mDrugStock').value = d.stockStrips || 0;
+    document.getElementById('mDrugCostPack').value = d.costPack || 0;
+    document.getElementById('mDrugSellStrip').value = d.sellStrip || 0;
+    document.getElementById('mDrugMinStock').value = d.minStock || 3;
+    document.getElementById('mDrugExpiry').value = d.expiry || '2027-12-31';
+  } else {
+    document.getElementById('drugModalTitle').textContent = '➕ إضافة صنف دوائي جديد';
+    document.getElementById('editDrugId').value = '';
+    document.getElementById('mDrugName').value = '';
+    document.getElementById('mDrugBarcode').value = '629' + Math.floor(10000 + Math.random() * 90000);
+    document.getElementById('mDrugStrips').value = 1;
+    document.getElementById('mDrugStock').value = 10;
+    document.getElementById('mDrugCostPack').value = 0;
+    document.getElementById('mDrugSellStrip').value = 0;
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function saveDrugForm() {
+  const idVal = document.getElementById('editDrugId').value;
+  const name = document.getElementById('mDrugName').value.trim();
+  if (!name) { showToast('⚠️ يرجى إدخال اسم الدواء'); return; }
+
+  const stripsPerPack = Math.max(1, parseInt(document.getElementById('mDrugStrips').value) || 1);
+  const costPack = parseFloat(document.getElementById('mDrugCostPack').value) || 0;
+  const sellStrip = parseFloat(document.getElementById('mDrugSellStrip').value) || 0;
+  const costStrip = Math.round((costPack / stripsPerPack) * 100) / 100;
+  const sellPack = Math.round(sellStrip * stripsPerPack * 100) / 100;
+
+  const payload = {
+    name,
+    barcode: document.getElementById('mDrugBarcode').value.trim(),
+    unit: document.getElementById('mDrugUnit').value,
+    stripsPerPack,
+    stockStrips: parseInt(document.getElementById('mDrugStock').value) || 0,
+    costPack,
+    costStrip,
+    sellStrip,
+    sellPack,
+    minStock: parseInt(document.getElementById('mDrugMinStock').value) || 3,
+    expiry: document.getElementById('mDrugExpiry').value
+  };
+
+  if (idVal) {
+    const idx = state.drugs.findIndex(d => d.id == idVal);
+    if (idx !== -1) state.drugs[idx] = { ...state.drugs[idx], ...payload };
+    showToast('✅ تم تحديث بيانات الدواء');
+  } else {
+    const newId = state.drugs.length ? Math.max(...state.drugs.map(d => d.id)) + 1 : 1;
+    state.drugs.push({ id: newId, ...payload });
+    showToast('✅ تم إضافة الدواء الجديد للمخزن');
+  }
+
+  saveState();
+  closeModal('drugModal');
+  renderInventory();
+  renderPosDrugs();
+}
+
+function deleteDrug(id) {
+  if (!confirm('هل أنت متأكد من حذف هذا الصنف من المخزن؟')) return;
+  state.drugs = state.drugs.filter(d => d.id !== id);
+  saveState();
+  renderInventory();
+  renderPosDrugs();
+  showToast('🗑️ تم حذف الصنف');
+}
+
+// ================== 3. المشتريات واستيراد Excel ==================
+function populatePurchaseSelect() {
+  const sel = document.getElementById('purDrugSelect');
+  sel.innerHTML = state.drugs.map(d => `<option value="${d.id}">${d.name} (رصيد: ${d.stockStrips})</option>`).join('');
+  onPurDrugChange();
+}
+
+function onPurDrugChange() {
+  const id = parseInt(document.getElementById('purDrugSelect').value);
+  const d = state.drugs.find(x => x.id === id);
+  if (d) {
+    document.getElementById('purCostPack').value = d.costPack;
+    document.getElementById('purSellStrip').value = d.sellStrip;
+  }
+}
+
+function addPurchaseItem() {
+  const id = parseInt(document.getElementById('purDrugSelect').value);
+  const d = state.drugs.find(x => x.id === id);
+  if (!d) return;
+  const qtyPacks = parseFloat(document.getElementById('purQtyPacks').value) || 1;
+  const costPack = parseFloat(document.getElementById('purCostPack').value) || 0;
+  const sellStrip = parseFloat(document.getElementById('purSellStrip').value) || 0;
+
+  purCart.push({
+    drugId: d.id,
+    name: d.name,
+    stripsPerPack: d.stripsPerPack,
+    qtyPacks,
+    costPack,
+    sellStrip,
+    total: Math.round(qtyPacks * costPack * 100) / 100
+  });
+  renderPurCart();
+}
+
+function renderPurCart() {
+  let total = 0;
+  document.getElementById('purCartBody').innerHTML = purCart.map((item, idx) => {
+    total += item.total;
+    return `
+      <tr>
+        <td>${item.name}</td>
+        <td>${item.qtyPacks}</td>
+        <td>${item.costPack}</td>
+        <td>${item.sellStrip}</td>
+        <td><strong>${item.total}</strong></td>
+        <td><button class="btn btn-sm btn-danger" onclick="purCart.splice(${idx},1); renderPurCart();">✕</button></td>
+      </tr>
+    `;
+  }).join('');
+  document.getElementById('purTotal').textContent = total.toLocaleString();
+}
+
+function savePurchaseInvoice() {
+  if (purCart.length === 0) { showToast('⚠️ أضف أصنافاً لفاتورة الشراء أولاً'); return; }
+  let grandTotal = 0;
+  purCart.forEach(item => {
+    grandTotal += item.total;
+    const d = state.drugs.find(x => x.id === item.drugId);
+    if (d) {
+      d.stockStrips += Math.round(item.qtyPacks * d.stripsPerPack);
+      d.costPack = item.costPack;
+      d.costStrip = Math.round((item.costPack / d.stripsPerPack) * 100) / 100;
+      if (item.sellStrip > 0) {
+        d.sellStrip = item.sellStrip;
+        d.sellPack = Math.round(item.sellStrip * d.stripsPerPack * 100) / 100;
+      }
+    }
+  });
+
+  state.purchases.unshift({
+    id: document.getElementById('supplierInvNo').value.trim() || ('PUR-' + Date.now().toString().slice(-5)),
+    date: new Date().toLocaleDateString('ar-YE'),
+    supplier: document.getElementById('supplierName').value.trim() || 'مورد عام',
+    items: JSON.parse(JSON.stringify(purCart)),
+    total: grandTotal
+  });
+
+  purCart = [];
+  renderPurCart();
+  saveState();
+  showToast('✅ تم ترحيل فاتورة الشراء وتحديث المخزن والأسعار');
+}
+
+// استيراد من ملف Excel (يدعم هيكل ملفك المرفق وأي ملف Excel قياسي)
+function importExcelFile() {
+  const input = document.getElementById('excelFileInput');
+  if (!input.files || !input.files[0]) {
+    showToast('⚠️ اختر ملف Excel (.xlsx) أولاً');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+      // البحث عن صف العناوين
+      let headerIdx = rows.findIndex(r => r && r.some(c => String(c).includes('الصنف') || String(c).includes('اسم')));
+      if (headerIdx === -1) headerIdx = 0;
+      const headers = rows[headerIdx].map(h => String(h || '').trim());
+
+      const colName = headers.findIndex(h => h.includes('الصنف') || h.includes('اسم'));
+      const colUnit = headers.findIndex(h => h.includes('الوحدة'));
+      const colStrips = headers.findIndex(h => h.includes('بالشريط') || h.includes('التقسيم'));
+      const colCostPack = headers.findIndex(h => h.includes('السعر للباكت') || h.includes('سعر الشراء'));
+      const colRecStrips = headers.findIndex(h => h.includes('المستلم بالشريط') || h.includes('الرصيد'));
+      const colRecPacks = headers.findIndex(h => h.includes('المستلم بالباكت') || h.includes('الكمية') || h.includes('العدد'));
+      const colSellStrip = headers.findIndex(h => h.includes('سعر البيع'));
+      const colBarcode = headers.findIndex(h => h.includes('باركود'));
+
+      let added = 0, updated = 0;
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || !r[colName]) continue;
+        const name = String(r[colName]).trim();
+        if (!name || name.includes('الإجمالي')) continue;
+
+        const unit = colUnit !== -1 && r[colUnit] ? String(r[colUnit]).trim() : 'باكت';
+        const stripsPerPack = colStrips !== -1 && r[colStrips] ? Math.max(1, parseInt(r[colStrips]) || 1) : 1;
+        const costPack = colCostPack !== -1 && r[colCostPack] ? parseFloat(r[colCostPack]) || 0 : 0;
+        const sellStrip = colSellStrip !== -1 && r[colSellStrip] ? parseFloat(r[colSellStrip]) || 0 : 0;
+        let addStrips = 0;
+        if (colRecStrips !== -1 && r[colRecStrips] !== undefined && r[colRecStrips] !== '') {
+          addStrips = parseInt(r[colRecStrips]) || 0;
+        } else if (colRecPacks !== -1 && r[colRecPacks] !== undefined) {
+          addStrips = Math.round((parseFloat(r[colRecPacks]) || 0) * stripsPerPack);
+        }
+
+        const existing = state.drugs.find(d => d.name === name);
+        if (existing) {
+          existing.stockStrips += addStrips;
+          if (costPack > 0) {
+            existing.costPack = costPack;
+            existing.costStrip = Math.round((costPack / existing.stripsPerPack) * 100) / 100;
+          }
+          if (sellStrip > 0) {
+            existing.sellStrip = sellStrip;
+            existing.sellPack = Math.round(sellStrip * existing.stripsPerPack * 100) / 100;
+          }
+          updated++;
+        } else {
+          const newId = state.drugs.length ? Math.max(...state.drugs.map(d => d.id)) + 1 : 1;
+          state.drugs.push({
+            id: newId,
+            name,
+            unit,
+            stripsPerPack,
+            costPack,
+            costStrip: Math.round((costPack / stripsPerPack) * 100) / 100,
+            sellStrip,
+            sellPack: Math.round(sellStrip * stripsPerPack * 100) / 100,
+            stockStrips: addStrips,
+            barcode: colBarcode !== -1 && r[colBarcode] ? String(r[colBarcode]) : ('629' + (1000 + newId)),
+            expiry: '2027-12-31',
+            minStock: stripsPerPack
+          });
+          added++;
+        }
+      }
+
+      saveState();
+      renderInventory();
+      renderPosDrugs();
+      populatePurchaseSelect();
+      document.getElementById('importPreview').innerHTML = `
+        <div style="background:#dcfce7; color:#166534; padding:10px; border-radius:10px; font-size:13px; font-weight:700;">
+          ✅ تم الاستيراد بنجاح: تحديث (${updated}) صنف وإضافة (${added}) صنف جديد إلى المخزن!
+        </div>
+      `;
+      showToast('✅ تم استيراد ملف Excel بنجاح');
+    } catch (err) {
+      showToast('❌ تعذر قراءة ملف Excel، تأكد من صيغة الملف');
+    }
+  };
+  reader.readAsArrayBuffer(input.files[0]);
+}
+
+function exportInventoryExcel() {
+  const rows = state.drugs.map((d, i) => ({
+    'الرقم': i + 1,
+    'الصنف': d.name,
+    'الباركود': d.barcode,
+    'الوحدة': d.unit,
+    'التقسيم (بالشريط)': d.stripsPerPack,
+    'الرصيد الحالي (شريط/وحدة)': d.stockStrips,
+    'سعر شراء الباكت': d.costPack,
+    'سعر شراء الشريط': d.costStrip,
+    'سعر بيع الشريط': d.sellStrip,
+    'إجمالي قيمة الشراء': Math.round(d.stockStrips * d.costStrip),
+    'إجمالي قيمة البيع': Math.round(d.stockStrips * d.sellStrip)
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "المخزون");
+  XLSX.writeFile(wb, "مخزون_مركز_المودة_الطبي.xlsx");
+}
+
+function downloadTemplateExcel() {
+  const sample = [
+    { 'الصنف': 'بنادول إكسترا حبوب', 'الوحدة': 'باكت', 'بالشريط أو الإبرة': 2, 'السعر للباكت': 1200, 'المستلم بالشريط': 10, 'سعر البيع للشريط أو الابرة': 800, 'باركود': '6291099' }
+  ];
+  const ws = XLSX.utils.json_to_sheet(sample);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "نموذج_استيراد");
+  XLSX.writeFile(wb, "نموذج_فاتورة_شراء_مركز_المودة.xlsx");
+}
+
+// ================== 4. الفواتير وتصدير PDF ==================
+function renderInvoices() {
+  const todayStr = new Date().toLocaleDateString('ar-YE');
+  let todaySales = 0, todayProfit = 0;
+  state.sales.forEach(s => {
+    if (s.date.includes(todayStr)) {
+      todaySales += s.total;
+      todayProfit += (s.profit || 0);
+    }
+  });
+  const purSum = state.purchases.reduce((acc, p) => acc + p.total, 0);
+
+  document.getElementById('repTodaySales').textContent = todaySales.toLocaleString();
+  document.getElementById('repTodayProfit').textContent = Math.round(todayProfit).toLocaleString();
+  document.getElementById('repInvCount').textContent = state.sales.length;
+  document.getElementById('repPurTotal').textContent = purSum.toLocaleString();
+
+  document.getElementById('salesHistoryBody').innerHTML = state.sales.length
+    ? state.sales.map((s, idx) => `
+      <tr>
+        <td><strong>${s.id}</strong></td>
+        <td style="font-size:11px;">${s.date}</td>
+        <td>${s.customer}</td>
+        <td>${s.items.length} صنف</td>
+        <td><strong>${s.total.toLocaleString()}</strong></td>
+        <td><button class="btn btn-sm btn-primary" onclick="printInvoiceByIndex(${idx})">📄 PDF</button></td>
+      </tr>
+    `).join('')
+    : `<tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد فواتير مبيعات مسجلة بعد</td></tr>`;
+
+  document.getElementById('purHistoryBody').innerHTML = state.purchases.length
+    ? state.purchases.map(p => `
+      <tr>
+        <td><strong>${p.id}</strong></td>
+        <td>${p.date}</td>
+        <td>${p.supplier}</td>
+        <td><strong>${p.total.toLocaleString()}</strong> ريال</td>
+      </tr>
+    `).join('')
+    : `<tr><td colspan="4" style="text-align:center; color:var(--muted);">لا توجد فواتير مشتريات مسجلة بعد</td></tr>`;
+}
+
+function printInvoiceByIndex(idx) {
+  printInvoicePDF(state.sales[idx]);
+}
+
+function printInvoicePDF(inv) {
+  const s = state.settings;
+  const rowsHtml = inv.items.map((item, i) => `
+    <tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">${i + 1}</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold;">${item.name}</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">${item.unitLabel}</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">${item.qty}</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">${item.price}</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold;">${item.price * item.qty}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('printArea').innerHTML = `
+    <div style="max-width:700px; margin:0 auto; font-family:Tahoma, sans-serif; direction:rtl;">
+      <div style="text-align:center; border-bottom:2px solid #0f766e; padding-bottom:10px; margin-bottom:12px;">
+        <h2 style="margin:0; color:#0f766e;">${s.centerName}</h2>
+        <div style="font-size:12px; color:#475569;">قسم الصيدلية والمستلزمات الطبية</div>
+        <div style="font-size:11px; color:#64748b;">${s.address} ${s.phone ? ' | هاتف: ' + s.phone : ''}</div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:12px; background:#f8fafc; padding:8px; border-radius:6px;">
+        <div><strong>رقم الفاتورة:</strong> ${inv.id}<br><strong>العميل:</strong> ${inv.customer}</div>
+        <div><strong>التاريخ:</strong> ${inv.date}<br><strong>الدفع:</strong> ${inv.payment}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:right;">
+        <thead>
+          <tr style="background:#0f766e; color:white;">
+            <th style="border:1px solid #0f766e; padding:6px;">#</th>
+            <th style="border:1px solid #0f766e; padding:6px;">اسم الدواء</th>
+            <th style="border:1px solid #0f766e; padding:6px;">الوحدة</th>
+            <th style="border:1px solid #0f766e; padding:6px;">الكمية</th>
+            <th style="border:1px solid #0f766e; padding:6px;">السعر</th>
+            <th style="border:1px solid #0f766e; padding:6px;">الإجمالي</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div style="margin-top:14px; text-align:left; font-size:14px;">
+        <div>الإجمالي قبل الخصم: <strong>${inv.subtotal} ريال</strong></div>
+        ${inv.discount > 0 ? `<div>الخصم: <strong>${inv.discount} ريال</strong></div>` : ''}
+        <div style="font-size:17px; color:#0f766e; margin-top:4px;">الصافي المدفوع: <strong>${inv.total} ريال يمني</strong></div>
+      </div>
+      <div style="margin-top:20px; text-align:center; font-size:11px; color:#64748b; border-top:1px dashed #cbd5e1; padding-top:8px;">
+        ${s.footer}
+      </div>
+    </div>
+  `;
+  setTimeout(() => window.print(), 200);
+}
+
+function exportFullReportPDF() {
+  const s = state.settings;
+  const rows = state.drugs.map((d, i) => `
+    <tr>
+      <td style="border:1px solid #ccc; padding:4px;">${i + 1}</td>
+      <td style="border:1px solid #ccc; padding:4px;">${d.name}</td>
+      <td style="border:1px solid #ccc; padding:4px;">${d.stockStrips}</td>
+      <td style="border:1px solid #ccc; padding:4px;">${d.costStrip}</td>
+      <td style="border:1px solid #ccc; padding:4px;">${d.sellStrip}</td>
+      <td style="border:1px solid #ccc; padding:4px;">${Math.round(d.stockStrips * d.sellStrip)}</td>
+    </tr>
+  `).join('');
+  document.getElementById('printArea').innerHTML = `
+    <div style="direction:rtl; font-family:Tahoma, sans-serif;">
+      <h2 style="text-align:center; color:#0f766e;">${s.centerName} - كشف جرد المخزون الشامل</h2>
+      <p style="text-align:center; font-size:12px;">تاريخ التقرير: ${new Date().toLocaleString('ar-YE')}</p>
+      <table style="width:100%; border-collapse:collapse; font-size:11px;">
+        <thead>
+          <tr style="background:#0f766e; color:white;">
+            <th style="border:1px solid #ccc; padding:5px;">#</th>
+            <th style="border:1px solid #ccc; padding:5px;">الصنف</th>
+            <th style="border:1px solid #ccc; padding:5px;">الرصيد المتاح</th>
+            <th style="border:1px solid #ccc; padding:5px;">تكلفة الوحدة</th>
+            <th style="border:1px solid #ccc; padding:5px;">سعر البيع</th>
+            <th style="border:1px solid #ccc; padding:5px;">إجمالي البيع</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+  setTimeout(() => window.print(), 200);
+}
+
+// ================== 5. ماسح الباركود بالكاميرا ==================
+function openScanner(target) {
+  scannerTarget = target;
+  document.getElementById('manualBarcodeInput').value = '';
+  document.getElementById('scannerModal').classList.add('open');
+
+  if (typeof Html5Qrcode !== 'undefined') {
+    html5QrCode = new Html5Qrcode("reader");
+    html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 250, height: 150 } },
+      (decodedText) => {
+        handleScannedCode(decodedText);
+      },
+      () => {}
+    ).catch(() => {
+      document.getElementById('reader').innerHTML = `<div style="color:white; padding:20px; text-align:center; font-size:12px;">تعذر فتح الكاميرا تلقائياً (تأكد من منح إذن الكاميرا أو فتح التطبيق عبر HTTPS). يمكنك كتابة الباركود يدوياً بالأسفل.</div>`;
+    });
+  }
+}
+
+function closeScanner() {
+  if (html5QrCode) {
+    html5QrCode.stop().then(() => html5QrCode.clear()).catch(() => {});
+    html5QrCode = null;
+  }
+  closeModal('scannerModal');
+}
+
+function handleScannedCode(code) {
+  const clean = String(code || '').trim();
+  if (!clean) return;
+  closeScanner();
+
+  if (scannerTarget === 'modal') {
+    document.getElementById('mDrugBarcode').value = clean;
+    showToast('✅ تم التقاط الباركود: ' + clean);
+    return;
+  }
+
+  const found = state.drugs.find(d => d.barcode === clean);
+  if (scannerTarget === 'pos') {
+    if (found) {
+      addToCart(found.id, 'strip');
+    } else {
+      if (confirm(`الباركود (${clean}) غير مسجل. هل تريد إضافته كدواء جديد الآن؟`)) {
+        openDrugModal();
+        document.getElementById('mDrugBarcode').value = clean;
+      }
+    }
+  } else if (scannerTarget === 'purchase') {
+    if (found) {
+      document.getElementById('purDrugSelect').value = found.id;
+      onPurDrugChange();
+      showToast('✅ تم اختيار: ' + found.name);
+    } else {
+      showToast('⚠️ الباركود غير موجود في المخزن، أضفه أولاً');
+    }
+  }
+}
+
+// ================== 6. النسخ الاحتياطي والإعدادات ==================
+function downloadBackup() {
+  const dataStr = JSON.stringify(state, null, 2);
+  const blob = new Blob([dataStr], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateTag = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `نسخة_احتياطية_مركز_المودة_${dateTag}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✅ تم تنزيل ملف النسخة الاحتياطية');
+}
+
+function restoreBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed && Array.isArray(parsed.drugs)) {
+        state = parsed;
+        saveState();
+        applySettingsToUI();
+        renderPosDrugs();
+        renderInventory();
+        showToast('✅ تمت استعادة النسخة الاحتياطية بنجاح');
+      } else {
+        showToast('❌ ملف النسخة الاحتياطية غير صالح');
+      }
+    } catch (err) {
+      showToast('❌ خطأ في قراءة ملف النسخة الاحتياطية');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function applySettingsToUI() {
+  document.getElementById('setCenterName').value = state.settings.centerName || 'مركز المودة الطبي الحديث';
+  document.getElementById('setPhone').value = state.settings.phone || '';
+  document.getElementById('setAddress').value = state.settings.address || '';
+  document.getElementById('setFooter').value = state.settings.footer || '';
+}
+
+function saveSettings() {
+  state.settings.centerName = document.getElementById('setCenterName').value.trim() || 'مركز المودة الطبي الحديث';
+  state.settings.phone = document.getElementById('setPhone').value.trim();
+  state.settings.address = document.getElementById('setAddress').value.trim();
+  state.settings.footer = document.getElementById('setFooter').value.trim();
+  saveState();
+  showToast('✅ تم حفظ إعدادات المركز');
+}
+
+function resetToInitialExcel() {
+  if (!confirm('سيتم استعادة قائمة الأدوية الـ 71 الأصلية من ملف Excel. هل تريد المتابعة؟')) return;
+  state.drugs = JSON.parse(JSON.stringify(INITIAL_DRUGS));
+  saveState();
+  renderPosDrugs();
+  renderInventory();
+  showToast('🔄 تمت استعادة البيانات الأصلية');
+}
+
+// تشغيل النظام
+initPWA();
+loadState();
+renderPosDrugs();
+renderCart();
+</script>
+</body>
+</html>
